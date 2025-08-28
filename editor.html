@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Editor Visual HTML Avanzado</title>
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.2.1/classic/ckeditor.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        #htmlOutput {
+            width: 100%;
+            min-height: 120px;
+            max-width: 100%;
+            margin-top: 20px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .row {
+            display: flex;
+        }
+
+        .col {
+            flex: 1;
+            padding: 5px;
+        }
+
+        button#obtenerHtml {
+            margin-top: 15px;
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button#obtenerHtml:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="index.html" style="position:absolute;top:24px;right:40px;z-index:10;text-decoration:none;">
+        <button
+            style="background:#eee;color:#333;border:1px solid #bbb;padding:7px 18px;border-radius:5px;font-weight:bold;cursor:pointer;">&larr;
+            Volver al menú</button>
+    </a>
+    <div class="container">
+        <h2>Editor Visual HTML</h2>
+        <div class="row">
+            <div class="col">
+                <textarea id="editor"
+                    style="min-height:50vh;height:50vh;max-width:100%;box-sizing:border-box;resize:vertical;"></textarea>
+            </div>
+        </div>
+        <button id="obtenerHtml" onclick="getHtml()">Obtener HTML</button>
+        <button id="copiarHtml" onclick="copiarHtml()" style="margin-left:10px;">Copiar HTML</button>
+        <button id="copiarVisual" onclick="copiarVisual()" style="margin-left:10px; background:#28a745;">Copiar para
+            WordPress</button>
+        <textarea id="htmlOutput" readonly placeholder="Aquí aparecerá el código HTML..."></textarea>
+        <script>
+            let editorInstance;
+            ClassicEditor.create(document.querySelector('#editor'), {
+                toolbar: {
+                    items: [
+                        'undo', 'redo', '|', 'heading', '|', 'bold', 'italic', 'underline', 'strikethrough', 'subscript', 'superscript',
+                        'link', 'bulletedList', 'numberedList', 'outdent', 'indent', '|',
+                        'alignment', 'fontColor', 'fontBackgroundColor', 'fontSize', 'fontFamily', 'highlight', '|',
+                        'insertTable', 'tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties', '|',
+                        'blockQuote', 'horizontalLine', 'specialCharacters', '|',
+                        'imageUpload', 'mediaEmbed', 'htmlEmbed', 'codeBlock', 'removeFormat', 'sourceEditing', 'findAndReplace', 'selectAll'
+                    ]
+                },
+                language: 'es',
+                table: {
+                    contentToolbar: [
+                        'tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties'
+                    ]
+                },
+                heading: {
+                    options: [
+                        { model: 'paragraph', title: 'Párrafo', class: 'ck-heading_paragraph' },
+                        { model: 'heading1', view: 'h1', title: 'Encabezado 1', class: 'ck-heading_heading1' },
+                        { model: 'heading2', view: 'h2', title: 'Encabezado 2', class: 'ck-heading_heading2' },
+                        { model: 'heading3', view: 'h3', title: 'Encabezado 3', class: 'ck-heading_heading3' }
+                    ]
+                }
+            }).then(editor => {
+                editorInstance = editor;
+            }).catch(error => {
+                console.error(error);
+            });
+
+            function getHtml() {
+                document.getElementById('htmlOutput').value = editorInstance.getData();
+            }
+
+            function copiarHtml() {
+                getHtml();
+                var html = document.getElementById('htmlOutput');
+                html.select();
+                html.setSelectionRange(0, 99999); // Para móviles
+                document.execCommand('copy');
+                // Opcional: feedback visual
+                var btn = document.getElementById('copiarHtml');
+                btn.textContent = '¡Copiado!';
+                setTimeout(function () { btn.textContent = 'Copiar HTML'; }, 1500);
+            }
+
+            // Copiar el contenido visual (con formato) al portapapeles para pegar en WordPress
+            function copiarVisual() {
+                // Usar la API Clipboard moderna para copiar como HTML
+                if (navigator.clipboard && window.ClipboardItem) {
+                    const html = editorInstance.getData();
+                    const blob = new Blob([html], { type: 'text/html' });
+                    const data = [new ClipboardItem({ 'text/html': blob })];
+                    navigator.clipboard.write(data).then(function () {
+                        var btn = document.getElementById('copiarVisual');
+                        btn.textContent = '¡Listo para pegar en WordPress!';
+                        setTimeout(function () { btn.textContent = 'Copiar para WordPress'; }, 2000);
+                    });
+                } else {
+                    // Fallback: copiar HTML como texto plano
+                    copiarHtml();
+                }
+            }
+        </script>
+        <footer style="text-align:center;margin:30px 0 10px 0;color:#888;font-size:0.95em;">
+            &copy; 2025 @Pryw00
+        </footer>

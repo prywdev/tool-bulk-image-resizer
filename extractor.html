@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Extractor de Imágenes</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            max-width: 100%;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: 6px 8px;
+            margin-bottom: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 2px;
+        }
+
+        .inline-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            margin-bottom: 8px;
+        }
+
+        button {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1em;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="index.html" style="position:absolute;top:24px;right:40px;z-index:10;text-decoration:none;">
+        <button
+            style="background:#eee;color:#333;border:1px solid #bbb;padding:7px 18px;border-radius:5px;font-weight:bold;cursor:pointer;">&larr;
+            Volver al menú</button>
+    </a>
+    <div class="container">
+        <h2>Descargar y Redimensionar Imágenes en Masa</h2>
+        <form action="procesar.php" method="post">
+            <label for="imagenes">Pega los enlaces de las imágenes (una por línea):</label>
+            <textarea id="imagenes" name="imagenes" required placeholder="Arrastra imágenes aquí o pega enlaces..."
+                oninput="actualizarContadorImagenes()"></textarea>
+            <div id="contador_imagenes" style="font-size:0.95em;color:#555;margin-bottom:8px;text-align:right;">0
+                imágenes cargadas</div>
+
+            <label for="tipo_imagen">Tipo de imagen:</label>
+            <select id="tipo_imagen" name="tipo_imagen" required>
+                <option value="Banner">Banner</option>
+                <option value="Icon">Icon</option>
+                <option value="Additional image">Additional image</option>
+            </select>
+
+            <label for="nombre_post">Nombre del post:</label>
+            <input type="text" id="nombre_post" name="nombre_post"
+                placeholder="Ej: “Fragments”, Bianca Romero and Marly McFly | August 3rd – 9th, 2021" required>
+
+            <label for="dimension_mode">Modo de Redimensionado:</label>
+            <select id="dimension_mode" name="dimension_mode" required onchange="toggleDimensionFields()">
+                <option value="dimensions">Dimensiones (ancho/alto)</option>
+                <option value="widthonly">Solo ancho (mantener aspecto)</option>
+                <option value="percentage">Porcentaje de compresión</option>
+                <option value="filesize">Tamaño máximo de archivo (KB)</option>
+            </select>
+
+            <div id="dimensions_fields">
+                <label for="ancho">Ancho (px):</label>
+                <input type="number" id="ancho" name="ancho" value="360" min="1">
+                <label for="alto">Alto (px):</label>
+                <input type="number" id="alto" name="alto" value="360" min="1">
+            </div>
+            <div id="widthonly_field" style="display:none;">
+                <label for="ancho_only">Ancho (px):</label>
+                <input type="number" id="ancho_only" name="ancho_only" value="360" min="1">
+            </div>
+            <div id="percentage_field" style="display:none;">
+                <label for="percentage">Porcentaje (%):</label>
+                <input type="number" id="percentage" name="percentage" value="80" min="1" max="100">
+            </div>
+            <div id="filesize_field" style="display:none;">
+                <label for="filesize">Tamaño máximo (KB):</label>
+                <input type="number" id="filesize" name="filesize" value="120" min="1">
+            </div>
+
+            <label for="formato">Formato de imagen:</label>
+            <select id="formato" name="formato" onchange="mostrarDescripcionFormato()">
+                <option value="jpg" title="Fotos, imágenes sin transparencia, mejor para web">JPG</option>
+                <option value="png" title="Imágenes con transparencia o gráficos con pocos colores">PNG</option>
+                <option value="webp"
+                    title="Óptimo para web, mejor compresión y calidad, soportado por la mayoría de navegadores modernos">
+                    WebP</option>
+            </select>
+            <div id="descripcion_formato" style="font-size:0.95em;color:#555;margin-bottom:8px;"></div>
+
+            <div id="transparency_field" class="inline-field">
+                <input type="checkbox" id="transparencia" name="transparencia" checked
+                    title="Si está activado, la imagen PNG mantendrá el fondo transparente. Si se desactiva, el fondo será blanco.">
+                <label for="transparencia"
+                    title="Si está activado, la imagen PNG mantendrá el fondo transparente. Si se desactiva, el fondo será blanco.">Preservar
+                    transparencia (solo PNG)</label>
+            </div>
+
+            <label for="ppp">Resolución (ppp):</label>
+            <input type="number" id="ppp" name="ppp" value="72" min="1" required>
+            <br><br>
+            <button type="submit">Procesar y Descargar ZIP</button>
+        </form>
+    </div>
+    <script>
+        function toggleDimensionFields() {
+            var mode = document.getElementById('dimension_mode').value;
+            document.getElementById('dimensions_fields').style.display = (mode === 'dimensions') ? '' : 'none';
+            document.getElementById('widthonly_field').style.display = (mode === 'widthonly') ? '' : 'none';
+            document.getElementById('percentage_field').style.display = (mode === 'percentage') ? '' : 'none';
+            document.getElementById('filesize_field').style.display = (mode === 'filesize') ? '' : 'none';
+        }
+        function mostrarDescripcionFormato() {
+            var formato = document.getElementById('formato').value;
+            var desc = '';
+            if (formato === 'jpg') desc = 'Fotos, imágenes sin transparencia, mejor para web';
+            if (formato === 'png') desc = 'Imágenes con transparencia o gráficos con pocos colores';
+            if (formato === 'webp') desc = 'Óptimo para web, mejor compresión y calidad, soportado por la mayoría de navegadores modernos';
+            document.getElementById('descripcion_formato').textContent = desc;
+            var isPng = formato === 'png';
+            document.getElementById('transparency_field').style.display = isPng ? '' : 'none';
+        }
+        document.getElementById('formato').addEventListener('change', mostrarDescripcionFormato);
+        window.onload = function () {
+            toggleDimensionFields();
+            mostrarDescripcionFormato();
+        };
+        // Arrastrar y soltar imágenes al textarea
+        const textarea = document.getElementById('imagenes');
+        function actualizarContadorImagenes() {
+            const urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            document.getElementById('contador_imagenes').textContent = urls.length + (urls.length === 1 ? ' imagen cargada' : ' imágenes cargadas');
+        }
+        textarea.addEventListener('dragover', function (e) {
+            e.preventDefault();
+        });
+        textarea.addEventListener('drop', function (e) {
+            e.preventDefault();
+            const items = e.dataTransfer.items;
+            let urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].kind === 'string') {
+                    items[i].getAsString(function (s) {
+                        if (/^https?:\/\//i.test(s) && !urls.includes(s)) {
+                            urls.push(s);
+                            textarea.value = urls.join('\n');
+                            actualizarContadorImagenes();
+                        }
+                    });
+                }
+            }
+        });
+        // Pegar imágenes o enlaces directamente
+        textarea.addEventListener('paste', function (e) {
+            let urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            const text = e.clipboardData.getData('text');
+            if (/^https?:\/\//i.test(text) && !urls.includes(text)) {
+                urls.push(text);
+                textarea.value = urls.join('\n');
+                actualizarContadorImagenes();
+            }
+        });
+        window.onload = function () {
+            toggleDimensionFields();
+            mostrarDescripcionFormato();
+            actualizarContadorImagenes();
+        };
+    </script>
+</body>
+
+<footer style="text-align:center;margin:30px 0 10px 0;color:#888;font-size:0.95em;">
+    &copy; 2025 @Pryw00
+</footer>
+
+</html>

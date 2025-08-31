@@ -16,6 +16,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ppp = 72;
     $transparencia = isset($_POST['transparencia']);
     $ppp = isset($_POST['ppp']) ? intval($_POST['ppp']) : 72;
+    // Color de fondo personalizado (hex)
+    $bgcolor = isset($_POST['bgcolor']) ? trim($_POST['bgcolor']) : '#ffffff';
+    // Convertir a RGB
+    if (preg_match('/^#?([a-fA-F0-9]{6})$/', ltrim($bgcolor, '#'), $m)) {
+        $bg_r = hexdec(substr($m[1], 0, 2));
+        $bg_g = hexdec(substr($m[1], 2, 2));
+        $bg_b = hexdec(substr($m[1], 4, 2));
+    } else {
+        $bg_r = $bg_g = $bg_b = 255;
+    }
     $tipo_imagen = isset($_POST['tipo_imagen']) ? trim($_POST['tipo_imagen']) : 'Banner';
     // Pluralizar tipo de imagen para el nombre del ZIP/carpeta
     $tipo_plural = [
@@ -85,8 +95,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 imagefilledrectangle($final_img, 0, 0, $ancho, $alto, $transparent);
             } else {
                 $final_img = imagecreatetruecolor($ancho, $alto);
-                $white = imagecolorallocate($final_img, 255, 255, 255);
-                imagefilledrectangle($final_img, 0, 0, $ancho, $alto, $white);
+                $bg = imagecolorallocate($final_img, $bg_r, $bg_g, $bg_b);
+                imagefilledrectangle($final_img, 0, 0, $ancho, $alto, $bg);
             }
             // Centrar la imagen escalada
             $dst_x = intval(($ancho - $new_width) / 2);

@@ -1,19 +1,22 @@
-
 # Web_Tools
 
-**Versión actual:** 1.1.0  
+**Versión actual:** 1.2.0  
 Consulta el historial de cambios en `CHANGELOG.md` (formato: [Web_Tools] [versión] - [fecha])
 
 ## Descripción
 
-Herramienta web para descargar y redimensionar imágenes en masa, con opciones avanzadas de formato, dimensiones y ahora selección de color de fondo para el relleno.
+Herramienta web para descargar y redimensionar imágenes en masa, con opciones avanzadas de formato, dimensiones, recorte tipo banner, consola de avance y selección de color de fondo para el relleno.
 
 ## Características principales
 
 - Redimensionamiento por dimensiones, ancho, porcentaje o tamaño de archivo.
 - Soporte para formatos JPG, PNG (con o sin transparencia) y WebP.
-- Descarga masiva y empaquetado en ZIP.
-- **Nuevo:** Permite elegir el color de fondo para el relleno de la imagen (input tipo paleta de color), útil para imágenes JPG, PNG sin transparencia y WebP.
+- Descarga masiva y empaquetado en ZIP, con nombre personalizado tipo-título del post.
+- Recorte tipo "cover" para banners: la imagen se centra y recorta para rellenar el área.
+- Previsualización de imágenes agregadas, con eliminación por clic derecho.
+- Consola visual de avance del proceso, mostrando el estado en tiempo real.
+- Permite elegir el color de fondo para el relleno de la imagen (input tipo paleta de color), útil para imágenes JPG, PNG sin transparencia y WebP.
+- Los archivos ZIP temporales se eliminan automáticamente tras la descarga.
 
 ## Uso
 
@@ -25,4 +28,4 @@ Herramienta web para descargar y redimensionar imágenes en masa, con opciones a
 
 ## Cambios recientes
 
-Consulta el archivo `CHANGELOG.md` para ver el historial de cambios.
+Consulta el archivo `CHANGELOG.md` para ver el historial de cambios y nuevas funcionalidades.

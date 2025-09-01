@@ -82,12 +82,19 @@
     </a>
     <div class="container">
         <h2>Descargar y Redimensionar Imágenes en Masa</h2>
-        <form action="procesar.php" method="post">
-            <label for="imagenes">Pega los enlaces de las imágenes (una por línea):</label>
-            <textarea id="imagenes" name="imagenes" required placeholder="Arrastra imágenes aquí o pega enlaces..."
-                oninput="actualizarContadorImagenes()"></textarea>
+        <form id="formulario" action="procesar.php" method="post" autocomplete="off">
+            <label for="imagenes">Agrega imágenes (arrastra, pega o escribe links):</label>
+            <div id="dropzone"
+                style="border:2px dashed #bbb;padding:10px 0 10px 0;margin-bottom:10px;background:#fafafa;min-height:40px;text-align:center;cursor:pointer;">
+                <span id="dropzone-text">Arrastra aquí los enlaces de imágenes o haz clic para pegar/añadir.</span>
+                <div id="preview" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;"></div>
+            </div>
+            <textarea id="imagenes" name="imagenes" required style="display:none;"></textarea>
             <div id="contador_imagenes" style="font-size:0.95em;color:#555;margin-bottom:8px;text-align:right;">0
                 imágenes cargadas</div>
+            <div id="consola"
+                style="background:#222;color:#b6ffb6;font-family:monospace;font-size:0.98em;padding:10px 8px;min-height:40px;max-height:120px;overflow-y:auto;border-radius:5px;margin:18px 0 0 0;display:none;white-space:pre-line;">
+            </div>
 
             <label for="tipo_imagen">Tipo de imagen:</label>
             <select id="tipo_imagen" name="tipo_imagen" required>
@@ -173,50 +180,161 @@
             document.getElementById('transparency_field').style.display = isPng ? '' : 'none';
         }
         document.getElementById('formato').addEventListener('change', mostrarDescripcionFormato);
-        window.onload = function () {
-            toggleDimensionFields();
-            mostrarDescripcionFormato();
-        };
-        // Arrastrar y soltar imágenes al textarea
+
+        // --- Manejo de links y previews ---
         const textarea = document.getElementById('imagenes');
+        const dropzone = document.getElementById('dropzone');
+        const preview = document.getElementById('preview');
+        const dropzoneText = document.getElementById('dropzone-text');
+        let urls = [];
+
+        function renderPreviews() {
+            preview.innerHTML = '';
+            if (urls.length === 0) {
+                dropzoneText.style.display = '';
+            } else {
+                dropzoneText.style.display = 'none';
+            }
+            urls.forEach((url, idx) => {
+                const div = document.createElement('div');
+                div.style.position = 'relative';
+                div.style.display = 'inline-block';
+                div.style.width = '70px';
+                div.style.height = '70px';
+                div.style.overflow = 'hidden';
+                div.style.border = '1px solid #ccc';
+                div.style.borderRadius = '6px';
+                div.style.background = '#fff';
+                div.style.boxShadow = '0 1px 4px #0001';
+                div.style.margin = '2px';
+                const img = document.createElement('img');
+                img.src = url;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.objectFit = 'cover';
+                img.title = url;
+                div.appendChild(img);
+                // Eliminar con clic derecho
+                div.oncontextmenu = function (e) {
+                    e.preventDefault();
+                    urls.splice(idx, 1);
+                    renderPreviews();
+                };
+                div.title = 'Clic derecho para eliminar';
+                preview.appendChild(div);
+            });
+            syncTextarea();
+        }
+        function syncTextarea() {
+            textarea.value = urls.join('\n');
+            actualizarContadorImagenes();
+        }
         function actualizarContadorImagenes() {
-            const urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
             document.getElementById('contador_imagenes').textContent = urls.length + (urls.length === 1 ? ' imagen cargada' : ' imágenes cargadas');
         }
-        textarea.addEventListener('dragover', function (e) {
+        dropzone.addEventListener('dragover', function (e) {
             e.preventDefault();
+            dropzone.style.background = '#e0f7fa';
         });
-        textarea.addEventListener('drop', function (e) {
+        dropzone.addEventListener('dragleave', function (e) {
+            dropzone.style.background = '#fafafa';
+        });
+        dropzone.addEventListener('drop', function (e) {
             e.preventDefault();
-            const items = e.dataTransfer.items;
-            let urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-            for (let i = 0; i < items.length; i++) {
-                if (items[i].kind === 'string') {
-                    items[i].getAsString(function (s) {
+            dropzone.style.background = '#fafafa';
+            for (const item of e.dataTransfer.items) {
+                if (item.kind === 'string') {
+                    item.getAsString(function (s) {
                         if (/^https?:\/\//i.test(s) && !urls.includes(s)) {
                             urls.push(s);
-                            textarea.value = urls.join('\n');
-                            actualizarContadorImagenes();
+                            renderPreviews();
                         }
                     });
                 }
             }
         });
-        // Pegar imágenes o enlaces directamente
+        dropzone.addEventListener('click', function () {
+            textarea.style.display = '';
+            textarea.focus();
+        });
+        textarea.addEventListener('blur', function () {
+            textarea.style.display = 'none';
+        });
+        textarea.addEventListener('input', function () {
+            urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            renderPreviews();
+        });
         textarea.addEventListener('paste', function (e) {
-            let urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
             const text = e.clipboardData.getData('text');
             if (/^https?:\/\//i.test(text) && !urls.includes(text)) {
                 urls.push(text);
-                textarea.value = urls.join('\n');
-                actualizarContadorImagenes();
+                renderPreviews();
+                e.preventDefault();
             }
         });
+
+        // Inicializar previews si hay contenido inicial
         window.onload = function () {
             toggleDimensionFields();
             mostrarDescripcionFormato();
-            actualizarContadorImagenes();
+            urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            renderPreviews();
         };
+
+        // --- Consola de avance ---
+        const consola = document.getElementById('consola');
+        document.getElementById('formulario').addEventListener('submit', function (e) {
+            e.preventDefault();
+            consola.style.display = '';
+            consola.textContent = 'Iniciando procesamiento...\n';
+            const form = e.target;
+            const formData = new FormData(form);
+            const total = urls.length;
+            if (total === 0) {
+                consola.textContent += 'No hay imágenes para procesar.';
+                return;
+            }
+            // Construir parámetros para SSE
+            const params = new URLSearchParams();
+            params.set('sse', '1');
+            params.set('imagenes', urls.join('\n'));
+            params.set('nombre_post', form.nombre_post.value);
+            params.set('tipo_imagen', form.tipo_imagen.value);
+            params.set('dimension_mode', form.dimension_mode.value);
+            params.set('ancho', form.ancho.value);
+            params.set('alto', form.alto.value);
+            params.set('ancho_only', form.ancho_only.value);
+            params.set('percentage', form.percentage.value);
+            params.set('filesize', form.filesize.value);
+            params.set('formato', form.formato.value);
+            params.set('ppp', form.ppp.value);
+            params.set('bgcolor', form.bgcolor.value);
+            if (form.transparencia && form.transparencia.checked) params.set('transparencia', 'on');
+            const evtSource = new EventSource('procesar.php?' + params.toString());
+            let imagenActual = 0;
+            evtSource.onmessage = function (event) {
+                if (event.data.startsWith('ZIP_READY:')) {
+                    // Cuando el ZIP está listo, descargarlo
+                    const zipUrl = event.data.replace('ZIP_READY:', '');
+                    consola.textContent += 'Descarga lista. Iniciando descarga...\n';
+                    const a = document.createElement('a');
+                    a.href = zipUrl;
+                    a.download = 'imagenes_procesadas.zip';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => window.URL.revokeObjectURL(zipUrl), 2000);
+                    consola.textContent += '¡Proceso finalizado!\n';
+                    evtSource.close();
+                } else {
+                    consola.textContent += event.data + '\n';
+                }
+            };
+            evtSource.onerror = function () {
+                consola.textContent += 'Error de comunicación con el servidor.\n';
+                evtSource.close();
+            };
+        });
     </script>
 </body>
 

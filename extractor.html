@@ -120,6 +120,25 @@
                 <input type="number" id="ancho" name="ancho" value="360" min="1">
                 <label for="alto">Alto (px):</label>
                 <input type="number" id="alto" name="alto" value="360" min="1">
+                <label for="fit_mode">Ajuste:</label>
+                <select id="fit_mode" name="fit_mode" onchange="toggleCoverAlign()">
+                    <option value="cover">Cover (recorta y rellena)</option>
+                    <option value="contain">Contain (ajusta y rellena con fondo)</option>
+                </select>
+                <div id="cover_align_fields">
+                    <label for="align_h">Alineación horizontal:</label>
+                    <select id="align_h" name="align_h">
+                        <option value="center">Centro</option>
+                        <option value="left">Izquierda</option>
+                        <option value="right">Derecha</option>
+                    </select>
+                    <label for="align_v">Alineación vertical:</label>
+                    <select id="align_v" name="align_v">
+                        <option value="center">Centro</option>
+                        <option value="top">Arriba</option>
+                        <option value="bottom">Abajo</option>
+                    </select>
+                </div>
             </div>
             <div id="widthonly_field" style="display:none;">
                 <label for="ancho_only">Ancho (px):</label>
@@ -168,6 +187,14 @@
             document.getElementById('widthonly_field').style.display = (mode === 'widthonly') ? '' : 'none';
             document.getElementById('percentage_field').style.display = (mode === 'percentage') ? '' : 'none';
             document.getElementById('filesize_field').style.display = (mode === 'filesize') ? '' : 'none';
+            toggleCoverAlign();
+        }
+        function toggleCoverAlign() {
+            var fit = document.getElementById('fit_mode');
+            var coverFields = document.getElementById('cover_align_fields');
+            if (fit && coverFields) {
+                coverFields.style.display = (fit.value === 'cover') ? '' : 'none';
+            }
         }
         function mostrarDescripcionFormato() {
             var formato = document.getElementById('formato').value;
@@ -277,6 +304,7 @@
         window.onload = function () {
             toggleDimensionFields();
             mostrarDescripcionFormato();
+            toggleCoverAlign();
             urls = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
             renderPreviews();
         };
@@ -287,11 +315,13 @@
             e.preventDefault();
             consola.style.display = '';
             consola.textContent = 'Iniciando procesamiento...\n';
+            consola.scrollTop = consola.scrollHeight;
             const form = e.target;
             const formData = new FormData(form);
             const total = urls.length;
             if (total === 0) {
                 consola.textContent += 'No hay imágenes para procesar.';
+                consola.scrollTop = consola.scrollHeight;
                 return;
             }
             // Construir parámetros para SSE
@@ -310,6 +340,10 @@
             params.set('ppp', form.ppp.value);
             params.set('bgcolor', form.bgcolor.value);
             if (form.transparencia && form.transparencia.checked) params.set('transparencia', 'on');
+            // Nuevos parámetros para cover/contain y alineación
+            if (form.fit_mode) params.set('fit_mode', form.fit_mode.value);
+            if (form.align_h) params.set('align_h', form.align_h.value);
+            if (form.align_v) params.set('align_v', form.align_v.value);
             const evtSource = new EventSource('procesar.php?' + params.toString());
             let imagenActual = 0;
             evtSource.onmessage = function (event) {
@@ -317,6 +351,7 @@
                     // Cuando el ZIP está listo, descargarlo
                     const zipUrl = event.data.replace('ZIP_READY:', '');
                     consola.textContent += 'Descarga lista. Iniciando descarga...\n';
+                    consola.scrollTop = consola.scrollHeight;
                     const a = document.createElement('a');
                     a.href = zipUrl;
                     a.download = 'imagenes_procesadas.zip';
@@ -325,13 +360,16 @@
                     a.remove();
                     setTimeout(() => window.URL.revokeObjectURL(zipUrl), 2000);
                     consola.textContent += '¡Proceso finalizado!\n';
+                    consola.scrollTop = consola.scrollHeight;
                     evtSource.close();
                 } else {
                     consola.textContent += event.data + '\n';
+                    consola.scrollTop = consola.scrollHeight;
                 }
             };
             evtSource.onerror = function () {
                 consola.textContent += 'Error de comunicación con el servidor.\n';
+                consola.scrollTop = consola.scrollHeight;
                 evtSource.close();
             };
         });

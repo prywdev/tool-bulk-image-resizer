@@ -1,6 +1,6 @@
 # Web_Tools [1.2.0] - 2025-08-31
 
-- Recorte tipo "cover" para imágenes tipo Banner: rellena el área y centra la imagen, recortando bordes si es necesario.
+- Redimensionado por dimensiones: ahora puedes elegir entre modo "cover" (recorta y rellena, con alineación personalizable) o "contain" (ajusta y rellena con fondo). En modo "cover" puedes elegir la alineación horizontal y vertical (centro, arriba, abajo, izquierda, derecha).
 - Previsualización de imágenes agregadas, con opción de eliminar por clic derecho.
 - Consola visual de avance del proceso, mostrando el estado en tiempo real.
 - Descarga del ZIP con nombre personalizado: tipo-título del post.

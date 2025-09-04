@@ -5,6 +5,9 @@ ini_set('memory_limit', '512M');
 
 // Soporte para Server-Sent Events (SSE)
 if (isset($_GET['sse'])) {
+    $fit_mode = isset($_GET['fit_mode']) ? $_GET['fit_mode'] : 'cover';
+    $align_h = isset($_GET['align_h']) ? $_GET['align_h'] : 'center';
+    $align_v = isset($_GET['align_v']) ? $_GET['align_v'] : 'center';
     header('Content-Type: text/event-stream');
     header('Cache-Control: no-cache');
     header('Connection: keep-alive');
@@ -89,19 +92,36 @@ if (isset($_GET['sse'])) {
         $final_width = imagesx($img);
         $final_height = imagesy($img);
         if ($dimension_mode === 'dimensions') {
-            if (strtolower($tipo_imagen) === 'banner') {
-                $src_ratio = $final_width / $final_height;
-                $dst_ratio = $ancho / $alto;
+            $src_ratio = $final_width / $final_height;
+            $dst_ratio = $ancho / $alto;
+            if ($fit_mode === 'cover') {
+                // --- COVER: recorta y rellena ---
                 if ($src_ratio > $dst_ratio) {
+                    // Imagen más ancha: recortar lados
                     $crop_height = $final_height;
                     $crop_width = intval($final_height * $dst_ratio);
-                    $src_x = intval(($final_width - $crop_width) / 2);
+                    // Alineación horizontal
+                    if ($align_h === 'left') {
+                        $src_x = 0;
+                    } elseif ($align_h === 'right') {
+                        $src_x = $final_width - $crop_width;
+                    } else {
+                        $src_x = intval(($final_width - $crop_width) / 2);
+                    }
                     $src_y = 0;
                 } else {
+                    // Imagen más alta: recortar arriba y abajo
                     $crop_width = $final_width;
                     $crop_height = intval($final_width / $dst_ratio);
                     $src_x = 0;
-                    $src_y = intval(($final_height - $crop_height) / 2);
+                    // Alineación vertical
+                    if ($align_v === 'top') {
+                        $src_y = 0;
+                    } elseif ($align_v === 'bottom') {
+                        $src_y = $final_height - $crop_height;
+                    } else {
+                        $src_y = intval(($final_height - $crop_height) / 2);
+                    }
                 }
                 $cropped = imagecreatetruecolor($crop_width, $crop_height);
                 if ($formato === 'png' && $transparencia) {
@@ -114,30 +134,38 @@ if (isset($_GET['sse'])) {
                 $final_img = imagescale($cropped, $ancho, $alto, IMG_BICUBIC);
                 imagedestroy($cropped);
             } else {
-                $src_ratio = $final_width / $final_height;
-                $dst_ratio = $ancho / $alto;
-                if ($src_ratio > $dst_ratio) {
-                    $new_width = $ancho;
-                    $new_height = intval($ancho / $src_ratio);
-                } else {
-                    $new_height = $alto;
-                    $new_width = intval($alto * $src_ratio);
-                }
-                $resized = imagescale($img, $new_width, $new_height, IMG_BICUBIC);
+                // --- CONTAIN: ajusta y rellena con fondo ---
+                $scale = min($ancho / $final_width, $alto / $final_height);
+                $new_w = max(1, intval($final_width * $scale));
+                $new_h = max(1, intval($final_height * $scale));
+                $resized = imagescale($img, $new_w, $new_h, IMG_BICUBIC);
+                // Crear imagen destino con fondo
+                $final_img = imagecreatetruecolor($ancho, $alto);
                 if ($formato === 'png' && $transparencia) {
-                    $final_img = imagecreatetruecolor($ancho, $alto);
                     imagealphablending($final_img, false);
                     imagesavealpha($final_img, true);
                     $transparent = imagecolorallocatealpha($final_img, 0, 0, 0, 127);
                     imagefilledrectangle($final_img, 0, 0, $ancho, $alto, $transparent);
                 } else {
-                    $final_img = imagecreatetruecolor($ancho, $alto);
                     $bg = imagecolorallocate($final_img, $bg_r, $bg_g, $bg_b);
                     imagefilledrectangle($final_img, 0, 0, $ancho, $alto, $bg);
                 }
-                $dst_x = intval(($ancho - $new_width) / 2);
-                $dst_y = intval(($alto - $new_height) / 2);
-                imagecopy($final_img, $resized, $dst_x, $dst_y, 0, 0, $new_width, $new_height);
+                // Calcular posición según alineación
+                if ($align_h === 'left') {
+                    $dst_x = 0;
+                } elseif ($align_h === 'right') {
+                    $dst_x = $ancho - $new_w;
+                } else {
+                    $dst_x = intval(($ancho - $new_w) / 2);
+                }
+                if ($align_v === 'top') {
+                    $dst_y = 0;
+                } elseif ($align_v === 'bottom') {
+                    $dst_y = $alto - $new_h;
+                } else {
+                    $dst_y = intval(($alto - $new_h) / 2);
+                }
+                imagecopy($final_img, $resized, $dst_x, $dst_y, 0, 0, $new_w, $new_h);
                 imagedestroy($resized);
             }
         } elseif ($dimension_mode === 'widthonly' && $ancho_only) {

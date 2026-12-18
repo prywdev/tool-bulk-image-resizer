@@ -29,3 +29,7 @@ Herramienta web para descargar y redimensionar imágenes en masa, con opciones a
 ## Cambios recientes
 
 Consulta el archivo `CHANGELOG.md` para ver el historial de cambios y nuevas funcionalidades.
+
+## Autor
+
+Wilson Yépez (**PRYW**) — [@prywdev](https://github.com/prywdev) · https://pryw.dev
